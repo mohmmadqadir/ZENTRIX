@@ -51,6 +51,13 @@ export function exportStudentReport(data: {
   doc.save('student-performance-report.pdf');
 }
 
+const formatCurrency = (amount: number) => {
+  return `₹${Number(amount).toLocaleString('en-IN', {
+    maximumFractionDigits: 0,
+    minimumFractionDigits: 0,
+  })}`;
+};
+
 export function exportFinanceReport(data: {
   income: number; expenses: Record<string, number>; totalExpenses: number;
   savings: number; savingsRate: number; suggestions: string[];
@@ -69,9 +76,9 @@ export function exportFinanceReport(data: {
     startY: 45,
     head: [['Metric', 'Value']],
     body: [
-      ['Monthly Income', `₹${data.income.toLocaleString()}`],
-      ['Total Expenses', `₹${data.total_expense.toLocaleString('en-IN')}`],
-      ['Net Savings', `₹${data.savings.toLocaleString('en-IN')}`],
+      ['Monthly Income', formatCurrency(data.income)],
+      ['Total Expenses', formatCurrency(data.totalExpenses)],
+      ['Net Savings', formatCurrency(data.savings)],
       ['Savings Rate', `${data.savingsRate.toFixed(1)}%`],
     ],
     theme: 'striped',
@@ -82,7 +89,11 @@ export function exportFinanceReport(data: {
   doc.autoTable({
     startY: y1,
     head: [['Category', 'Amount', '% of Income']],
-    body: Object.entries(data.expenses).map(([k, v]) => [k, `₹${v.toLocaleString('en-IN')}`, `${(v / data.income * 100).toFixed(1)}%`]),
+    body: Object.entries(data.expenses).map(([k, v]) => [
+      k, 
+      formatCurrency(v), 
+      `${(v / data.income * 100).toFixed(1)}%`
+    ]),
     theme: 'striped',
     headStyles: { fillColor: [40, 160, 120] },
   });

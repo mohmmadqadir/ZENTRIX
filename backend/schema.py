@@ -5,9 +5,12 @@ class Student(BaseModel):
     name: str = Field(..., example="Alice Smith")
     subject: str = Field(..., example="Mathematics")
     marks: float = Field(..., example=85.5)
-    maxMarks: float = Field(..., example=100.0) # INJECTED MAX MARKS
+    maxMarks: float = Field(..., example=100.0)
     attendance: float = Field(..., example=92.0)
     studyHours: float = Field(..., example=4.5)
+
+class StudentBatch(BaseModel):
+    students: List[Student]
 
     model_config = {
         "json_schema_extra": {

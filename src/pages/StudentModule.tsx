@@ -68,55 +68,74 @@ export default function StudentModule() {
   const handleCSV = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    if (!file.name.toLowerCase().endsWith('.csv')) {
+      toast({ variant: "destructive", title: "Invalid File", description: "Please upload a valid .csv file" });
+      return;
+    }
+
+    setLoading(true);
     Papa.parse(file, {
       header: true,
-      complete: async (r) => {
-        // Find keys case-insensitively
-        const findKey = (row: any, target: string) => {
-          const key = Object.keys(row).find(k => k.toLowerCase() === target.toLowerCase());
+      skipEmptyLines: true,
+      complete: async (results) => {
+        const findKey = (row: any, ...targets: string[]) => {
+          const key = Object.keys(row).find(k => targets.some(t => k.toLowerCase().replace(/[\s_]/g, '') === t.toLowerCase().replace(/[\s_]/g, '')));
           return key ? row[key] : null;
         };
 
-        const parsed = r.data.map((d: any) => {
-          const marks = findKey(d, 'marks');
-          if (marks === null) return null;
+        const students = results.data.map((row: any) => {
+          const name = findKey(row, 'name', 'studentname') || 'Student';
+          const subject = findKey(row, 'subject', 'course') || 'General';
+          const marks = findKey(row, 'marks', 'score');
+          const maxMarks = findKey(row, 'maxmarks', 'max_marks', 'totalmarks') || 100;
+          const attendance = findKey(row, 'attendance', 'presence') || 0;
+          const studyHours = findKey(row, 'studyhours', 'study_hours', 'hours') || 0;
+
+          if (marks === null || isNaN(+marks)) return null;
 
           return {
-            name: findKey(d, 'name') || 'Student', 
-            subject: findKey(d, 'subject') || 'General',
-            marks: +marks, 
-            maxMarks: +findKey(d, 'maxMarks') || +findKey(d, 'max_marks') || 100, 
-            attendance: +findKey(d, 'attendance') || 0, 
-            studyHours: +findKey(d, 'studyHours') || +findKey(d, 'study_hours') || 0,
+            name: String(name),
+            subject: String(subject),
+            marks: Number(marks),
+            maxMarks: Number(maxMarks),
+            attendance: Number(attendance),
+            studyHours: Number(studyHours)
           };
-        }).filter(Boolean);
-        
-        for (const student of parsed) {
-          // Validation for CSV rows
-          if (student.attendance > 100 || student.studyHours > 24 || student.marks > student.maxMarks) {
-            console.error("Invalid data in CSV row", student);
-            continue;
-          }
+        }).filter((s): s is Student => s !== null);
+
+        if (students.length === 0) {
+          toast({ variant: "destructive", title: "Error", description: "No valid student data found in CSV" });
+          setLoading(false);
+          return;
+        }
+
+        try {
+          const res = await fetch(`${BASE_URL}/predict/student/batch`, {
+            method: 'POST',
+            headers: { 
+              'Content-Type': 'application/json',
+              'X-User-ID': getUserId()
+            },
+            body: JSON.stringify({ students })
+          });
           
-          try {
-            const res = await fetch(`${BASE_URL}/predict/student`, {
-              method: 'POST',
-              headers: { 
-                'Content-Type': 'application/json',
-                'X-User-ID': getUserId()
-              },
-              body: JSON.stringify(student)
-            });
-            if (res.ok) {
-                const newStudent = await res.json();
-                console.log("Prediction API Response (CSV):", newStudent);
-                setResults(prev => [...prev, newStudent]);
-            }
-          } catch (e) {
-             console.error("Error pushing csv row", e);
-          }
+          if (!res.ok) throw new Error("Batch prediction failed");
+          
+          const newResults = await res.json();
+          setResults(prev => [...prev, ...newResults]);
+          setSelectedResult(newResults[newResults.length - 1]);
+          toast({ title: "Success", description: `Processed ${newResults.length} students successfully` });
+        } catch (err) {
+          toast({ variant: "destructive", title: "Error", description: "Server failed to process batch" });
+        } finally {
+          setLoading(false);
         }
       },
+      error: (error) => {
+        toast({ variant: "destructive", title: "CSV Error", description: error.message });
+        setLoading(false);
+      }
     });
   };
 

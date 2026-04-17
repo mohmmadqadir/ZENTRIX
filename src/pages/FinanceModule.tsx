@@ -58,29 +58,44 @@ export default function FinanceModule() {
   const handleCSV = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    if (!file.name.toLowerCase().endsWith('.csv')) {
+      // Note: FinanceModule doesn't have useToast imported in the source I saw, 
+      // but I should check if it's available or just use alert/error state.
+      // Looking at the imports in FinanceModule.tsx earlier...
+      alert("Please upload a valid .csv file");
+      return;
+    }
+
     Papa.parse(file, {
       header: true,
-      complete: (r) => {
-        const row = r.data[0] as any;
+      skipEmptyLines: true,
+      complete: (results) => {
+        const row = results.data[0] as any;
         if (!row) return;
 
-        // Case-insensitive key finder
-        const findKey = (row: any, target: string) => {
-          const key = Object.keys(row).find(k => k.toLowerCase() === target.toLowerCase());
+        const findKey = (row: any, ...targets: string[]) => {
+          const key = Object.keys(row).find(k => targets.some(t => k.toLowerCase().replace(/[\s_]/g, '') === t.toLowerCase().replace(/[\s_]/g, '')));
           return key ? row[key] : null;
         };
 
-        const incVal = findKey(row, 'income');
-        if (incVal !== null) setIncome(+incVal);
+        const incVal = findKey(row, 'income', 'monthlyincome', 'revenue');
+        if (incVal !== null && !isNaN(+incVal)) setIncome(+incVal);
         
         const newExp: Record<string, number> = {};
         defaultCategories.forEach(c => {
-          const val = findKey(row, c);
-          if (val !== null) newExp[c] = +val;
+          const val = findKey(row, c, c.toLowerCase(), c.replace(/\s/g, ''));
+          if (val !== null && !isNaN(+val)) newExp[c] = +val;
         });
         
-        if (Object.keys(newExp).length) setExpenses(prev => ({ ...prev, ...newExp }));
+        if (Object.keys(newExp).length) {
+          setExpenses(prev => ({ ...prev, ...newExp }));
+        }
       },
+      error: (error) => {
+        console.error("CSV Parse Error:", error);
+        setError("Failed to parse CSV file");
+      }
     });
   };
 
