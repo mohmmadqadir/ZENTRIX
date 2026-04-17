@@ -12,7 +12,7 @@ interface Result extends Student { prediction: number; risk: string; weak_subjec
 
 export default function StudentModule() {
   const { toast } = useToast();
-  const [form, setForm] = useState<Student>({ name: '', subject: '', marks: 0, maxMarks: 100, attendance: 0, studyHours: 0 });
+  const [form, setForm] = useState<Student>({ name: '', subject: '', marks: 0, maxMarks: 0, attendance: 0, studyHours: 0 });
   const [results, setResults] = useState<Result[]>([]);
   const [selectedResult, setSelectedResult] = useState<Result | null>(null);
   const [loading, setLoading] = useState(false);
@@ -54,7 +54,7 @@ export default function StudentModule() {
       const newStudent = await res.json();
       console.log("Prediction API Response (addStudent):", newStudent);
       
-      setForm({ name: '', subject: '', marks: 0, maxMarks: 100, attendance: 0, studyHours: 0 });
+      setForm({ name: '', subject: '', marks: 0, maxMarks: 0, attendance: 0, studyHours: 0 });
       setResults(prev => [...prev, newStudent]);
       setSelectedResult(newStudent);
     } catch (err) {
@@ -196,7 +196,7 @@ export default function StudentModule() {
                   </button>
                 </div>
 
-                <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2 mt-2"><BrainCircuit className="w-4 h-4 text-primary" /> 🔹 AI Smart Reasoning:</h3>
+                <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2 mt-2"><BrainCircuit className="w-4 h-4 text-primary" /> 🔹 AI Suggestions:</h3>
                 <ul className="space-y-3 mb-2 flex-grow relative z-10">
                   {selectedResult?.suggestions?.length ? selectedResult.suggestions.map((s, i) => (
                     <li key={i} className="flex items-start gap-3 bg-muted/40 p-3 rounded-lg border border-border/50 text-sm">

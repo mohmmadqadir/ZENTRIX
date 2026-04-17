@@ -34,52 +34,42 @@ rf_model = RandomForestRegressor(n_estimators=100, random_state=42)
 rf_model.fit(X_train, y_train)
 
 def generate_smart_suggestions(score, marks_percent, attendance, study_hours, subject):
-    suggestions = []
-    
-    # 1. Performance/Score Based
-    if score < 40:
-        suggestions.append(f"Your overall score is critical ({score:.1f}%); this stems from multiple gaps in your current routine; you need an immediate intervention with a structured 30-day recovery plan.")
-    elif score < 70:
-        suggestions.append(f"You are in the mid-tier range; while you have a foundation, your consistency is fluctuating; focus on bridging the gap between 'knowing' and 'performing' through active recall.")
-    else:
-        suggestions.append(f"Excellent performance level reached; your current methods are highly effective; consider moving toward teaching peers or tackling advanced 'out-of-syllabus' concepts to further sharpen your edge.")
-
-    # 2. Attendance Based
-    if attendance < 75:
-        suggestions.append(f"Regular classroom attendance is below the institutional threshold ({attendance}%); missing live lectures leads to fragmented understanding of complex topics; prioritize attending the next 10 consecutive sessions to rebuild momentum.")
-    else:
-        suggestions.append(f"Your strong attendance record ({attendance}%) is your biggest asset; being present helps you absorb subtle nuances in {subject} and other subjects; maintain this to ensure no conceptual gaps occur.")
-
-    # 3. Marks/Academic Based
-    if marks_percent < 60:
-        val = 60 - marks_percent
-        suggestions.append(f"Your current subject mastery in {subject} shows a {val:.1f}% deficit from the target; this indicates a potential struggle with core fundamentals; allocate the first hour of every study session specifically for 'Back-to-Basics' revision.")
-    else:
-        suggestions.append(f"You have a solid grasp of {subject} topics ({marks_percent}%); you're likely performing above the class average; start practicing previous years' advanced papers to maintain this competitive advantage.")
-
-    # 4. Study Hours Based
-    if study_hours < 4:
-        suggestions.append(f"Daily deep-work duration is currently low ({study_hours} hrs); short sessions often lack the depth needed for long-term retention; try the Pomodoro technique to gradually scale up to at least 5 focused hours.")
-    elif study_hours > 10:
-        suggestions.append(f"Your study intensity is extremely high ({study_hours} hrs); while dedicated, this risks cognitive burnout and diminishing returns; ensure you include 15-minute 'active breaks' every 90 minutes to keep your mind fresh.")
-    else:
-        suggestions.append(f"Your study schedule ({study_hours} hrs) is well-balanced for the current academic load; this consistency prevents last-minute cramming; keep this steady pace to avoid exam-week stress.")
-
-    # 5. Dynamic/Reasoning Based (Randomized Variations)
-    extra_tips = [
-        "Your data suggests you might be a visual learner; try converting complex notes into mind maps to speed up revision.",
-        "Peer-to-peer discussion could be the missing link; try explaining a difficult concept to a friend to test your true understanding.",
-        f"The relationship between your study hours and score indicates high efficiency; you're getting more done in less time than average.",
-        "Mental well-being is a core part of academic success; ensure you are getting at least 7 hours of sleep to consolidate what you learn."
+    high_suggestions = [
+        "You are performing well, maintain consistency in your study routine.",
+        "Keep practicing regularly to retain your strong performance.",
+        "Try solving advanced-level questions to further improve your skills.",
+        "Your dedication is showing; consider assisting peers to deepen your own understanding.",
+        "Excellent grasp of the subject! Start exploring real-world applications of these concepts."
     ]
     
-    # Ensure variety and at least 5 suggestions
-    while len(suggestions) < 5:
-        tip = random.choice(extra_tips)
-        if tip not in suggestions:
-            suggestions.append(tip)
+    medium_suggestions = [
+        "You are doing moderately well, consistent revision can boost your score.",
+        "Focus on weak areas to improve your overall performance.",
+        "Allocate more time to difficult topics within the subject.",
+        "Try taking mock tests to improve your speed and accuracy.",
+        "Stay consistent; you're on the path to high performance."
+    ]
+    
+    low_suggestions = [
+        "Your performance is low, focus on strengthening fundamentals.",
+        "Increase study time and revise concepts regularly.",
+        "Seek guidance for topics where you feel stuck.",
+        "Consistency in attendance is key to catching up with the curriculum.",
+        "Don't get discouraged; focus on small, daily improvements."
+    ]
+    
+    # Bucket logic for reinforcement suggestions
+    if score > 70:
+        base_suggestions = high_suggestions
+    elif score >= 40:
+        base_suggestions = medium_suggestions
+    else:
+        base_suggestions = low_suggestions
+
+    # Always include exactly 5 suggestions
+    final_suggestions = random.sample(base_suggestions, 5)
             
-    return suggestions[:6] # Return 5-6 suggestions
+    return final_suggestions
 
 def predict_student(marks, max_marks, attendance, study_hours, subject=""):
     marks_percent = (marks / max_marks * 100) if max_marks > 0 else 0
@@ -96,8 +86,8 @@ def predict_student(marks, max_marks, attendance, study_hours, subject=""):
         risk = "Medium"
     else:
         risk = "Low"
-        
-    # Weak Subjects (Dynamic reasoning)
+    
+    # Preserve weak_subjects for current UI support
     weak_subjects = []
     if marks_percent < 60:
         weak_subjects.append(subject if subject else "General Academics")
