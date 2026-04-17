@@ -69,9 +69,9 @@ export function exportFinanceReport(data: {
     startY: 45,
     head: [['Metric', 'Value']],
     body: [
-      ['Monthly Income', `$${data.income.toLocaleString()}`],
-      ['Total Expenses', `$${data.totalExpenses.toLocaleString()}`],
-      ['Net Savings', `$${data.savings.toLocaleString()}`],
+      ['Monthly Income', `₹${data.income.toLocaleString()}`],
+      ['Total Expenses', `₹${data.total_expense.toLocaleString('en-IN')}`],
+      ['Net Savings', `₹${data.savings.toLocaleString('en-IN')}`],
       ['Savings Rate', `${data.savingsRate.toFixed(1)}%`],
     ],
     theme: 'striped',
@@ -82,7 +82,7 @@ export function exportFinanceReport(data: {
   doc.autoTable({
     startY: y1,
     head: [['Category', 'Amount', '% of Income']],
-    body: Object.entries(data.expenses).map(([k, v]) => [k, `$${v.toLocaleString()}`, `${(v / data.income * 100).toFixed(1)}%`]),
+    body: Object.entries(data.expenses).map(([k, v]) => [k, `₹${v.toLocaleString('en-IN')}`, `${(v / data.income * 100).toFixed(1)}%`]),
     theme: 'striped',
     headStyles: { fillColor: [40, 160, 120] },
   });

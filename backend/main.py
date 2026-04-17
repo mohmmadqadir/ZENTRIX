@@ -64,9 +64,12 @@ def disease(data: Disease, x_user_id: Optional[str] = Header(None)):
     if not x_user_id:
         raise HTTPException(status_code=400, detail="X-User-ID header missing")
     try:
-        disease_name, precautions, dos, donts, lifestyle = predict_disease(data.symptoms)
+        disease_name, suggestions, risk, precautions, dos, donts, lifestyle = predict_disease(data.symptoms)
         result = {
             "disease": disease_name,
+            "prediction": disease_name,
+            "risk": risk,
+            "suggestions": suggestions,
             "precautions": precautions,
             "dos": dos,
             "donts": donts,

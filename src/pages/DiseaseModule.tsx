@@ -31,8 +31,17 @@ export default function DiseaseModule() {
       header: true,
       complete: (r) => {
         const row = r.data[0] as any;
-        if (row?.symptoms) {
-          const syms = (row.symptoms as string).split(',').map((s: string) => s.trim());
+        if (!row) return;
+
+        // Case-insensitive key finder
+        const findKey = (row: any, target: string) => {
+          const key = Object.keys(row).find(k => k.toLowerCase() === target.toLowerCase());
+          return key ? row[key] : null;
+        };
+
+        const symptomVal = findKey(row, 'symptoms');
+        if (symptomVal) {
+          const syms = (symptomVal as string).split(',').map((s: string) => s.trim());
           setSelectedSymptoms(syms.filter(s => symptomsList.includes(s)));
         }
       },

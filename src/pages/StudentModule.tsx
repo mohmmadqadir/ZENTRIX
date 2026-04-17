@@ -71,10 +71,25 @@ export default function StudentModule() {
     Papa.parse(file, {
       header: true,
       complete: async (r) => {
-        const parsed = r.data.filter((d: any) => d.marks).map((d: any) => ({
-          name: d.name || 'Student', subject: d.subject || 'General',
-          marks: +d.marks, maxMarks: +d.maxMarks || 100, attendance: +d.attendance, studyHours: +d.studyHours || +d.study_hours,
-        }));
+        // Find keys case-insensitively
+        const findKey = (row: any, target: string) => {
+          const key = Object.keys(row).find(k => k.toLowerCase() === target.toLowerCase());
+          return key ? row[key] : null;
+        };
+
+        const parsed = r.data.map((d: any) => {
+          const marks = findKey(d, 'marks');
+          if (marks === null) return null;
+
+          return {
+            name: findKey(d, 'name') || 'Student', 
+            subject: findKey(d, 'subject') || 'General',
+            marks: +marks, 
+            maxMarks: +findKey(d, 'maxMarks') || +findKey(d, 'max_marks') || 100, 
+            attendance: +findKey(d, 'attendance') || 0, 
+            studyHours: +findKey(d, 'studyHours') || +findKey(d, 'study_hours') || 0,
+          };
+        }).filter(Boolean);
         
         for (const student of parsed) {
           // Validation for CSV rows

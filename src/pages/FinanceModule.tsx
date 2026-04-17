@@ -62,9 +62,23 @@ export default function FinanceModule() {
       header: true,
       complete: (r) => {
         const row = r.data[0] as any;
-        if (row?.income) setIncome(+row.income);
+        if (!row) return;
+
+        // Case-insensitive key finder
+        const findKey = (row: any, target: string) => {
+          const key = Object.keys(row).find(k => k.toLowerCase() === target.toLowerCase());
+          return key ? row[key] : null;
+        };
+
+        const incVal = findKey(row, 'income');
+        if (incVal !== null) setIncome(+incVal);
+        
         const newExp: Record<string, number> = {};
-        defaultCategories.forEach(c => { if (row?.[c.toLowerCase()]) newExp[c] = +row[c.toLowerCase()]; });
+        defaultCategories.forEach(c => {
+          const val = findKey(row, c);
+          if (val !== null) newExp[c] = +val;
+        });
+        
         if (Object.keys(newExp).length) setExpenses(prev => ({ ...prev, ...newExp }));
       },
     });
