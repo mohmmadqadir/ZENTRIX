@@ -1,15 +1,17 @@
 import { useState, useRef } from 'react';
 import { BarChart, Bar, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { Upload, FileDown, TrendingUp, Sparkles } from 'lucide-react';
+import { Upload, FileDown, TrendingUp, Sparkles, BrainCircuit } from 'lucide-react';
+import { useToast } from "@/hooks/use-toast";
 import Papa from 'papaparse';
 import { exportStudentReport } from '@/lib/pdfExport';
 
 import { BASE_URL, getUserId } from '../config/api';
 
 interface Student { name: string; subject: string; marks: number; maxMarks: number; attendance: number; studyHours: number; }
-interface Result extends Student { prediction: number; risk: string; weak_subjects: string[]; }
+interface Result extends Student { prediction: number; risk: string; weak_subjects: string[]; suggestions: string[]; }
 
 export default function StudentModule() {
+  const { toast } = useToast();
   const [form, setForm] = useState<Student>({ name: '', subject: '', marks: 0, maxMarks: 100, attendance: 0, studyHours: 0 });
   const [results, setResults] = useState<Result[]>([]);
   const [selectedResult, setSelectedResult] = useState<Result | null>(null);
@@ -20,17 +22,17 @@ export default function StudentModule() {
   const addStudent = async () => {
     if (!form.name) return;
     
-    // Frontend Validation
+    // Advanced Frontend Validation (Real-time Guardrails)
     if (form.attendance > 100) {
-      setError("Attendance cannot exceed 100%");
+      toast({ variant: "destructive", title: "Validation Error", description: "Attendance cannot exceed 100%" });
       return;
     }
     if (form.studyHours > 24) {
-      setError("Study hours cannot exceed 24 hours");
+      toast({ variant: "destructive", title: "Validation Error", description: "Study hours cannot exceed 24 hours" });
       return;
     }
     if (form.marks > form.maxMarks) {
-      setError("Marks cannot exceed Max Marks");
+      toast({ variant: "destructive", title: "Validation Error", description: "Marks cannot exceed Max Marks" });
       return;
     }
 
@@ -188,23 +190,28 @@ export default function StudentModule() {
                     </h2>
                     <p className="text-sm text-muted-foreground">🔹 Performance Risk: {selectedResult.risk}</p>
                   </div>
-                  <button onClick={() => exportStudentReport({ ...selectedResult, predictedScore: selectedResult?.prediction ?? 0, suggestions: selectedResult?.weak_subjects ?? [] })}
+                  <button onClick={() => exportStudentReport({ ...selectedResult, predictedScore: selectedResult?.prediction ?? 0, suggestions: selectedResult?.suggestions ?? [] })}
                     className="px-3 py-1.5 rounded-lg border border-border text-sm font-medium text-foreground hover:bg-muted transition flex items-center gap-2">
                     <FileDown className="w-4 h-4" /> Download PDF
                   </button>
                 </div>
 
-                <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2 mt-2"><Sparkles className="w-4 h-4 text-primary" /> 🔹 Weak Subjects:</h3>
+                <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2 mt-2"><BrainCircuit className="w-4 h-4 text-primary" /> 🔹 AI Smart Reasoning:</h3>
                 <ul className="space-y-3 mb-2 flex-grow relative z-10">
-                  {selectedResult?.weak_subjects?.length ? selectedResult.weak_subjects.map((s, i) => (
+                  {selectedResult?.suggestions?.length ? selectedResult.suggestions.map((s, i) => (
                     <li key={i} className="flex items-start gap-3 bg-muted/40 p-3 rounded-lg border border-border/50 text-sm">
-                      <span className="text-primary font-bold mt-0.5 opacity-80">•</span> 
-                      <span className="text-foreground leading-relaxed">{s}</span>
+                      <span className="text-primary font-bold mt-0.5 opacity-80">{i + 1}.</span> 
+                      <span className="text-foreground leading-relaxed italic">"{s}"</span>
                     </li>
                   )) : (
-                    <li className="text-sm text-muted-foreground italic">No weak subjects identified</li>
+                    <li className="text-sm text-muted-foreground italic">No specialized reasoning available</li>
                   )}
                 </ul>
+                {selectedResult?.weak_subjects?.length > 0 && (
+                  <div className="mt-4 p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-xs text-rose-400">
+                    ⚠️ Vulnerability detected in: <strong>{selectedResult.weak_subjects.join(', ')}</strong>
+                  </div>
+                )}
               </div>
 
               {results.length > 1 && (

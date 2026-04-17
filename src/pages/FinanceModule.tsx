@@ -121,16 +121,17 @@ export default function FinanceModule() {
       {/* Summary */}
       {analysis && (
         <>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
             {[
               { label: 'Income', value: `₹${analysis.income.toLocaleString('en-IN')}`, color: 'text-emerald-400' },
               { label: 'Expenses', value: `₹${analysis.total_expense.toLocaleString('en-IN')}`, color: 'text-rose-400' },
               { label: 'Savings', value: `₹${analysis.savings.toLocaleString('en-IN')}`, color: analysis.savings >= 0 ? 'text-blue-400' : 'text-rose-400' },
               { label: 'Savings Rate', value: `${analysis.savings_rate.toFixed(1)}%`, color: analysis.savings_rate >= 20 ? 'text-emerald-400' : 'text-amber-400' },
+              { label: 'Health Score', value: `${analysis.prediction.toFixed(1)} Pts`, color: analysis.prediction >= 75 ? 'text-emerald-400' : analysis.prediction >= 40 ? 'text-amber-400' : 'text-rose-400' },
             ].map(m => (
               <div key={m.label} className="glass-card rounded-xl p-4 text-center">
                 <div className="text-sm text-muted-foreground">{m.label}</div>
-                <div className={`text-2xl font-bold ${m.color}`}>{m.value}</div>
+                <div className={`text-xl font-bold ${m.color}`}>{m.value}</div>
               </div>
             ))}
           </div>

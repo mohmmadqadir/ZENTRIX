@@ -33,9 +33,9 @@ def predict_student_endpoint(data: Student, x_user_id: Optional[str] = Header(No
     if data.attendance > 100:
         raise HTTPException(status_code=400, detail="Attendance cannot exceed 100%")
     if data.studyHours > 24:
-        raise HTTPException(status_code=400, detail="Study hours cannot exceed 24 hours")
+        raise HTTPException(status_code=400, detail="Study hours cannot exceed 24")
     if data.marks > data.maxMarks:
-        raise HTTPException(status_code=400, detail="Marks cannot exceed Max Marks")
+        raise HTTPException(status_code=400, detail="Marks cannot exceed max marks")
 
     try:
         prediction_result = predict_student(data.marks, data.maxMarks, data.attendance, data.studyHours, data.subject)
