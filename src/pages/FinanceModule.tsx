@@ -22,7 +22,7 @@ export default function FinanceModule() {
     try {
       setLoading(true);
       setError(null);
-      const res = await fetch(`${BASE_URL}/finance`, {
+      const res = await fetch(`${BASE_URL}/predict/finance`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',

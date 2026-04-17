@@ -44,7 +44,7 @@ export default function DiseaseModule() {
     try {
       setLoading(true);
       setError(null);
-      const res = await fetch(`${BASE_URL}/disease`, {
+      const res = await fetch(`${BASE_URL}/predict/disease`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',

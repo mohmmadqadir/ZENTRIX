@@ -1,4 +1,4 @@
-export const BASE_URL = import.meta.env.VITE_API_URL;
+export const BASE_URL = "https://zentrix-a42k.onrender.com";
 
 export const getUserId = () => {
   let userId = localStorage.getItem('zentrix_user_id');

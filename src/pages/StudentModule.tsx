@@ -22,7 +22,7 @@ export default function StudentModule() {
     try {
       setLoading(true);
       setError(null);
-      const res = await fetch(`${BASE_URL}/predict`, {
+      const res = await fetch(`${BASE_URL}/predict/student`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -61,7 +61,7 @@ export default function StudentModule() {
         
         for (const student of parsed) {
           try {
-            const res = await fetch(`${BASE_URL}/predict`, {
+            const res = await fetch(`${BASE_URL}/predict/student`, {
               method: 'POST',
               headers: { 
                 'Content-Type': 'application/json',
