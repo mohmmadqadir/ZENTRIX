@@ -59,22 +59,30 @@ def analyze_student_performance(percentage, attendance, study_hrs, score, subjec
 
     return analysis, suggestions
 
-def predict_student(percentage, attendance, studyHours, subject=""):
-    input_data = np.array([[percentage, attendance, studyHours]])
+def predict_student(marks, max_marks, attendance, study_hours, subject=""):
+    # Weighted Scoring Formula
+    # score = (marks/max_marks * 100 * 0.6) + (attendance * 0.3) + (study_hours * 10 * 0.1)
     
-    p1 = lr_student.predict(input_data)[0]
-    p2 = rf_student.predict(input_data)[0]
+    marks_percentage = (marks / max_marks * 100) if max_marks > 0 else 0
+    score = (marks_percentage * 0.6) + (attendance * 0.3) + (study_hours * 10 * 0.1)
     
-    score = (p1 + p2) / 2.0
     prediction = min(100.0, max(0.0, score))
     
-    confidence = random.randint(85, 96)
-    
-    ai_analysis, ai_suggestions = analyze_student_performance(percentage, attendance, studyHours, prediction, subject)
-    
+    # Risk Classification
+    if prediction > 80:
+        risk = "Low"
+    elif prediction > 50:
+        risk = "Medium"
+    else:
+        risk = "High"
+        
+    # Weak Subjects Logic
+    weak_subjects = []
+    if marks_percentage < 60:
+        weak_subjects.append(subject if subject else "General")
+        
     return {
         "prediction": round(float(prediction), 1),
-        "confidence": confidence,
-        "ai_analysis": ai_analysis,
-        "ai_suggestions": ai_suggestions
+        "risk": risk,
+        "weak_subjects": weak_subjects
     }

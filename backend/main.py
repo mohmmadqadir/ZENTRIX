@@ -24,15 +24,21 @@ def home():
     return {"message": "Zentrix Backend Running 🚀"}
 
 # 🎓 STUDENT
-@app.post("/predict")
+@app.post("/predict/student")
 def predict_student_endpoint(data: Student, x_user_id: Optional[str] = Header(None)):
     if not x_user_id:
         raise HTTPException(status_code=400, detail="X-User-ID header missing")
+    
+    # Backend Validation
+    if data.attendance > 100:
+        raise HTTPException(status_code=400, detail="Attendance cannot exceed 100%")
+    if data.studyHours > 24:
+        raise HTTPException(status_code=400, detail="Study hours cannot exceed 24 hours")
+    if data.marks > data.maxMarks:
+        raise HTTPException(status_code=400, detail="Marks cannot exceed Max Marks")
+
     try:
-        # Calculate percentage organically
-        percentage = (data.marks / data.maxMarks) * 100 if data.maxMarks > 0 else 0
-        
-        prediction_result = predict_student(percentage, data.attendance, data.studyHours, data.subject)
+        prediction_result = predict_student(data.marks, data.maxMarks, data.attendance, data.studyHours, data.subject)
         
         student_record = data.dict()
         student_record.update(prediction_result)
@@ -42,7 +48,7 @@ def predict_student_endpoint(data: Student, x_user_id: Optional[str] = Header(No
         raise HTTPException(status_code=500, detail=str(e))
 
 # 💰 FINANCE
-@app.post("/finance")
+@app.post("/predict/finance")
 def finance(data: Finance, x_user_id: Optional[str] = Header(None)):
     if not x_user_id:
         raise HTTPException(status_code=400, detail="X-User-ID header missing")
@@ -53,7 +59,7 @@ def finance(data: Finance, x_user_id: Optional[str] = Header(None)):
         raise HTTPException(status_code=500, detail=str(e))
 
 # 🏥 DISEASE
-@app.post("/disease")
+@app.post("/predict/disease")
 def disease(data: Disease, x_user_id: Optional[str] = Header(None)):
     if not x_user_id:
         raise HTTPException(status_code=400, detail="X-User-ID header missing")

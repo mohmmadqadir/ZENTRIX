@@ -7,7 +7,7 @@ import { exportStudentReport } from '@/lib/pdfExport';
 import { BASE_URL, getUserId } from '../config/api';
 
 interface Student { name: string; subject: string; marks: number; maxMarks: number; attendance: number; studyHours: number; }
-interface Result extends Student { prediction: number; ai_analysis: string; ai_suggestions: string[]; confidence: number; }
+interface Result extends Student { prediction: number; risk: string; weak_subjects: string[]; }
 
 export default function StudentModule() {
   const [form, setForm] = useState<Student>({ name: '', subject: '', marks: 0, maxMarks: 100, attendance: 0, studyHours: 0 });
@@ -19,6 +19,21 @@ export default function StudentModule() {
 
   const addStudent = async () => {
     if (!form.name) return;
+    
+    // Frontend Validation
+    if (form.attendance > 100) {
+      setError("Attendance cannot exceed 100%");
+      return;
+    }
+    if (form.studyHours > 24) {
+      setError("Study hours cannot exceed 24 hours");
+      return;
+    }
+    if (form.marks > form.maxMarks) {
+      setError("Marks cannot exceed Max Marks");
+      return;
+    }
+
     try {
       setLoading(true);
       setError(null);
@@ -60,6 +75,12 @@ export default function StudentModule() {
         }));
         
         for (const student of parsed) {
+          // Validation for CSV rows
+          if (student.attendance > 100 || student.studyHours > 24 || student.marks > student.maxMarks) {
+            console.error("Invalid data in CSV row", student);
+            continue;
+          }
+          
           try {
             const res = await fetch(`${BASE_URL}/predict/student`, {
               method: 'POST',
@@ -137,17 +158,16 @@ export default function StudentModule() {
                   className={`text-left p-4 rounded-xl border transition-all ${selectedResult === r ? 'border-primary bg-primary/10 scale-[1.02]' : 'border-border hover:border-primary/40'}`}>
                   <div className="font-medium text-foreground truncate">{r.name}</div>
                   <div className="text-sm text-muted-foreground truncate">{r.subject}</div>
-                  <div className="mt-2 flex items-center justify-between">
+                   <div className="mt-2 flex items-center justify-between">
                     <div className="flex flex-col">
                        <span className="text-lg font-bold gradient-text">{r?.prediction?.toFixed(1) ?? '0.0'} <span className="text-sm font-normal text-muted-foreground">Pts</span></span>
-                       <span className="text-xs text-muted-foreground">{r?.marks && r?.maxMarks ? ((r.marks / r.maxMarks) * 100).toFixed(1) : '0.0'}% | {r?.confidence ?? 0}% Confidence</span>
+                       <span className="text-xs text-muted-foreground">{r?.marks && r?.maxMarks ? ((r.marks / r.maxMarks) * 100).toFixed(1) : '0.0'}% | {r?.risk} Risk</span>
                     </div>
                     <span className={`text-xs px-2 py-1 rounded-full font-medium ${
-                      (r?.prediction ?? 0) >= 80 ? 'bg-emerald-500/20 text-emerald-400' :
-                      (r?.prediction ?? 0) >= 60 ? 'bg-blue-500/20 text-blue-400' :
-                      (r?.prediction ?? 0) >= 40 ? 'bg-amber-500/20 text-amber-400' :
+                      r?.risk === 'Low' ? 'bg-emerald-500/20 text-emerald-400' :
+                      r?.risk === 'Medium' ? 'bg-amber-500/20 text-amber-400' :
                       'bg-rose-500/20 text-rose-400'
-                    }`}>{(r?.prediction ?? 0) >= 80 ? 'Excellent' : (r?.prediction ?? 0) >= 60 ? 'Good' : (r?.prediction ?? 0) >= 40 ? 'Average' : 'Poor'}</span>
+                    }`}>{r?.risk} Risk</span>
                   </div>
                 </button>
               ))}
@@ -164,25 +184,25 @@ export default function StudentModule() {
                 <div className="flex items-center justify-between mb-4 relative z-10">
                   <div>
                     <h2 className="text-xl font-bold text-primary flex items-center gap-2 mb-1">
-                      <span className="text-2xl drop-shadow-md">🤖</span> AI Recommendation
+                      <span className="text-2xl drop-shadow-md">🤖</span> AI Assessment
                     </h2>
-                    <p className="text-sm text-muted-foreground">🔹 AI Prediction for {selectedResult.name} ({selectedResult.confidence}% Confidence)</p>
+                    <p className="text-sm text-muted-foreground">🔹 Performance Risk: {selectedResult.risk}</p>
                   </div>
-                  <button onClick={() => exportStudentReport({ ...selectedResult, predictedScore: selectedResult?.prediction ?? 0, suggestions: selectedResult?.ai_suggestions ?? [] })}
+                  <button onClick={() => exportStudentReport({ ...selectedResult, predictedScore: selectedResult?.prediction ?? 0, suggestions: selectedResult?.weak_subjects ?? [] })}
                     className="px-3 py-1.5 rounded-lg border border-border text-sm font-medium text-foreground hover:bg-muted transition flex items-center gap-2">
                     <FileDown className="w-4 h-4" /> Download PDF
                   </button>
                 </div>
 
-                <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2 mt-2"><Sparkles className="w-4 h-4 text-primary" /> 🔹 AI Suggestion:</h3>
+                <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2 mt-2"><Sparkles className="w-4 h-4 text-primary" /> 🔹 Weak Subjects:</h3>
                 <ul className="space-y-3 mb-2 flex-grow relative z-10">
-                  {selectedResult?.ai_suggestions?.length ? selectedResult.ai_suggestions.map((s, i) => (
+                  {selectedResult?.weak_subjects?.length ? selectedResult.weak_subjects.map((s, i) => (
                     <li key={i} className="flex items-start gap-3 bg-muted/40 p-3 rounded-lg border border-border/50 text-sm">
-                      <span className="text-primary font-bold mt-0.5 opacity-80">{i + 1}.</span> 
+                      <span className="text-primary font-bold mt-0.5 opacity-80">•</span> 
                       <span className="text-foreground leading-relaxed">{s}</span>
                     </li>
                   )) : (
-                    <li className="text-sm text-muted-foreground italic">No suggestions available</li>
+                    <li className="text-sm text-muted-foreground italic">No weak subjects identified</li>
                   )}
                 </ul>
               </div>
